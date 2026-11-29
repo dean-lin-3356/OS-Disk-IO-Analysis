@@ -78,6 +78,7 @@ def load_msr(path):
         "latency_ms": pd.to_numeric(df["rt"], errors="coerce") * TO_MS["100ns"],
         "size_bytes": pd.to_numeric(df["size"], errors="coerce"),
         "time_s": (ts - ts.min()) * 1e-7,       # 先相減再換算，避免失去精度
+        "offset_bytes": pd.to_numeric(df["offset"], errors="coerce"),
     })
 
 
@@ -274,6 +275,27 @@ def intensity_analysis(df, window):
     return w, levels, corr
 
 
+ACCESS = ["First access", "Re-access"]
+
+
+def reaccess_analysis(df):
+    """首次存取 vs 重複存取同一起始位址 (offset) 的延遲比較，作為快取效果的間接指標。
+    trace 看不到快取本身，這只是 proxy: 同一 offset 再次被存取時較可能命中快取。
+    """
+    if "offset_bytes" not in df or df.offset_bytes.isna().all():
+        return None, {}
+    d = df.dropna(subset=["offset_bytes"]).sort_values("time_s", kind="stable")
+    seen = d.duplicated(subset=["offset_bytes"], keep="first")   # 讀或寫都算看過
+    d = d.assign(access=np.where(seen, ACCESS[1], ACCESS[0]))
+    t = (d.groupby(["op", "access"]).latency_ms.apply(summarize).unstack()
+         [["count"] + METRICS])
+    t["count"] = t["count"].astype(int)
+    info = {o: {"reaccess_share": (g.access == ACCESS[1]).mean(),
+                "distinct_offsets": g.offset_bytes.nunique(), "requests": len(g)}
+            for o, g in d.groupby("op")}
+    return t, info
+
+
 # ---------------------------------------------------------------- 圖表
 def style(ax, title, xlabel, ylabel):
     ax.set_title(title, loc="left", fontsize=11)
@@ -384,6 +406,49 @@ def plot_all(df, stats, size_t, windows, window, outdir, demo):
         save(fig, outdir / "fig4_intensity_vs_latency.png", demo)
 
 
+def plot_reaccess(reacc_t, outdir, demo):
+    # 圖 5: 首次存取 vs 重複存取 (對數 y 軸，因為差距可達數倍)
+    ops = [o for o in OPS if o in reacc_t.index.get_level_values(0)]
+    fig, axes = plt.subplots(1, len(ops), figsize=(5.5 * len(ops), 4.2), squeeze=False)
+    x, width = np.arange(3), 0.38
+    shades = {ACCESS[0]: "#9a9893", ACCESS[1]: None}
+    for a, o in zip(axes[0], ops):
+        for i, acc in enumerate(ACCESS):
+            if acc not in reacc_t.loc[o].index:
+                continue
+            row = reacc_t.loc[(o, acc)]
+            v = row[["p50_ms", "p95_ms", "p99_ms"]].astype(float)
+            bars = a.bar(x + (i - 0.5) * width, v, width * 0.94,
+                         color=shades[acc] or COLORS[o],
+                         label=f"{acc} (n={int(row['count']):,})")
+            a.bar_label(bars, fmt="%.3g", fontsize=8, padding=2)
+        a.set_xticks(x, ["P50", "P95", "P99"])
+        a.set_yscale("log")
+        plain_log(a.yaxis)
+        style(a, f"{o}: first access vs re-access of same offset", "", "Latency (ms, log scale)")
+        a.grid(False, axis="x")
+        a.legend(frameon=False, fontsize=9)
+    save(fig, outdir / "fig5_first_vs_reaccess.png", demo)
+
+
+def reaccess_findings(reacc_t, info):
+    out = []
+    for o in OPS:
+        if o not in info:
+            continue
+        i = info[o]
+        text = (f"{o}: {i['reaccess_share']:.1%} of requests target a start offset that was "
+                f"already accessed earlier ({i['distinct_offsets']:,} distinct offsets for "
+                f"{i['requests']:,} requests).")
+        g = reacc_t.loc[o]
+        if set(ACCESS) <= set(g.index) and g.loc[ACCESS[1], "p50_ms"] > 0:
+            f, r = g.loc[ACCESS[0], "p50_ms"], g.loc[ACCESS[1], "p50_ms"]
+            text += (f" Median latency: first access {f:.3f} ms vs re-access {r:.3f} ms "
+                     f"({f / r:.1f}x).")
+        out.append(text)
+    return out
+
+
 # ---------------------------------------------------------------- 報告
 def md_table(t):
     t = t.reset_index()
@@ -483,15 +548,19 @@ def main():
     dist = distribution(df)
     size_t, size_corr = size_analysis(df)
     windows, levels, int_corr = intensity_analysis(df, args.window)
+    reacc_t, reacc_info = reaccess_analysis(df)
 
     tables = {"latency_statistics": stats, "rw_comparison": compare,
               "latency_distribution_pct": dist, "size_vs_latency": size_t,
-              "intensity_windows": windows, "intensity_levels": levels}
+              "intensity_windows": windows, "intensity_levels": levels,
+              "first_vs_reaccess": reacc_t}
     for name, t in tables.items():
         if t is not None:
             t.to_csv(outdir / f"{name}.csv")
 
     plot_all(df, stats, size_t, windows, args.window, outdir, args.demo)
+    if reacc_t is not None:
+        plot_reaccess(reacc_t, outdir, args.demo)
 
     report = ["# Group 2 - Response Time Analysis: Preliminary Results", ""]
     if args.demo:
@@ -502,15 +571,19 @@ def main():
     sections = [("Latency statistics", stats), ("Read/Write comparison", compare),
                 ("Response time distribution (% of requests)", dist),
                 ("Request size vs response time", size_t),
-                ("I/O intensity vs response time", levels)]
+                ("I/O intensity vs response time", levels),
+                ("First access vs re-access of the same offset (cache proxy)", reacc_t)]
     for title, t in sections:
         report += [f"## {title}", "",
                    md_table(t) if t is not None else "Not available for this input.", ""]
     report += ["## Preliminary findings", ""]
     report += [f"- {f}" for f in
-               findings(stats, dist, size_t, size_corr, levels, int_corr, args.window)]
+               findings(stats, dist, size_t, size_corr, levels, int_corr, args.window)
+               + (reaccess_findings(reacc_t, reacc_info) if reacc_t is not None else [])]
     report += ["", "Note: correlations describe association only; they do not show "
-               "that request size or I/O intensity causes the latency difference.", "",
+               "that request size or I/O intensity causes the latency difference. "
+               "The trace does not record cache hits; re-access of the same start offset "
+               "is only an indirect indicator of caching.", "",
                "## Preliminary figures", ""]
     report += [f"![{f.stem}]({f.name})\n" for f in sorted(outdir.glob("fig*.png"))]
     (outdir / "group2_results.md").write_text("\n".join(report), encoding="utf-8")

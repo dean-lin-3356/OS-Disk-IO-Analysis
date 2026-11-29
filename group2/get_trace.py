@@ -7,8 +7,8 @@
 
 用法:
   python group2/get_trace.py --list            # 列出所有 trace 與大小
-  python group2/get_trace.py hm_0              # 下載到 data/raw/hm_0.csv
-  python group2/get_trace.py hm_0 --outdir somewhere
+  python group2/get_trace.py hm_1              # 下載到 data/raw/hm_1.csv
+  python group2/get_trace.py hm_1 --outdir somewhere
 """
 import argparse
 import io
