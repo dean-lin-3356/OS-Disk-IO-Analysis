@@ -1,81 +1,37 @@
-# Dataset - Group 7
+# Group 3: Storage Access Patterns and Disk Scheduling (RQ3)
 
-Operating Systems Final Project - Topic 3
+Locality analysis and FCFS / SSTF / LOOK scheduling simulation on the project's common trace, MSR Cambridge `hm_1`.
 
-Disk I/O and Storage Workload Analysis
+## Layout
 
-## Data Source
+```
+run_all.py               # one command: analysis + figures + tables
+src/trace_io.py          # reads Group 1's cleaned CSV (or a raw MSR trace), unit conversion
+src/locality.py          # jump distance, sequential/random shares, hot regions, block reuse
+src/schedulers.py        # FCFS, SSTF, LOOK, queue model based on overlapping requests
+tests/                   # unit tests (textbook example + queue model)
+results/                 # generated: figures/*.png, results.md, results.json, access_labels_hm_1.csv.gz
+docs/group3_section.md   # Methodology / Results / Discussion for the report
+docs/speaking_notes.md   # talk notes and Q&A
+```
 
-MSR Cambridge Block I/O Traces
+## Run (from the repository root)
 
-[https://github.com/cacheMon/cache_dataset](https://s3.amazonaws.com/cache-datasets/index.html#cache_dataset_txt/2008_msr/)
+```bash
+pip install -r group3/requirements.txt
+python -m pytest -q group3/tests
+python group3/run_all.py group1/hm_1_cleaned.zip --origin-filetime 128166477394345573
+```
 
-## Download Link
+Takes about 30 seconds. `--origin-filetime` is the first request's original FILETIME from `group1/README_cleaning.md`; it is only used to print UTC start and end times.
 
-[Download MSR Cambridge Dataset](https://cache-datasets.s3.amazonaws.com/cache_dataset_txt/2008_msr/msr-cambridge1.tar)
+## Data
 
-## Dataset Information
+- Input: `group1/hm_1_cleaned.zip` (Group 1, `clean_dataset.py`), 609,311 requests.
+- Units in that file: Timestamp in seconds from the first request, Offset in bytes, Size in KiB, ResponseTime in ms. `trace_io.py` converts Size back to bytes, because the locality metrics work on byte addresses.
+- Original source: MSR Cambridge traces (Narayanan et al., FAST 2008), through https://github.com/cacheMon/cache_dataset.
 
-- Project Group: Group 7
-- Archive: msr-cambridge1.tar
-- Archive Size: Approximately 3 GB
-- Proposed Common Trace: hm_0.csv
-- Preliminary Record Count: 3,993,316
-- Data Cleaning: In Progress
-- Record Count Verification: Pending
+## Per-request labels for other groups
 
-The preliminary record count was reported by Team 2
-and must be verified by Team 1 using the original data.
-
-## Data Fields
-
-| Field | Original Unit | Standard Unit |
-|---|---|---|
-| Timestamp | 100 ns | seconds (relative time) |
-| Hostname | - | - |
-| DiskNumber | - | - |
-| Type | Read/Write | Read/Write |
-| Offset | Bytes | Bytes |
-| Size | Bytes | Bytes and KiB |
-| ResponseTime | 100 ns | ms |
-
-## Unit Conversion
-
-- Timestamp_s = (Timestamp - FirstTimestamp) / 10000000
-- Size_KiB = Size / 1024
-- ResponseTime_ms = ResponseTime / 10000
-
-The original Offset and Size values in Bytes
-should be retained for locality analysis.
-
-## Responsibilities
-
-| Team | Responsibility |
-|---|---|
-| Team 1 | Dataset preprocessing and Read/Write analysis |
-| Team 2 | Response Time analysis |
-| Team 3 | Locality and optional Disk Scheduling simulation |
-| Team 4 | Project management, validation and report integration |
-
-## Data Sharing Rules
-
-- All teams must use the same selected trace.
-- All teams must use the same cleaned dataset version.
-- Field names and units must remain consistent.
-- Original byte-based Offset and Size must be retained.
-- All preprocessing rules must be documented.
-- Preliminary results must be verified using the final dataset.
-
-## Current Progress
-
-- [x] Dataset source identified
-- [x] Download link provided
-- [x] Original units confirmed by Team 1
-- [x] Preliminary latency analysis by Team 2
-- [ ] Final trace selection confirmed
-- [ ] Original record count verified
-- [ ] Data cleaning completed
-- [ ] Standardized dataset shared
-- [ ] All analysis results verified
-
-Current Stage: Week 2 - Preliminary Analysis
+`results/access_labels_hm_1.csv.gz` has one row per request, joined on `row_id` (0-based row number in Group 1's cleaned file):
+`row_id, Type, gap_bytes, pattern (first / sequential / near-sequential / random), block_reused, hot_region_top10`.
