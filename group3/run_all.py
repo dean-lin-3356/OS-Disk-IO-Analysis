@@ -250,7 +250,7 @@ def write_tables(runs):
         L.append(f"| {r['volume']} | {r['n_requests']:,} | {r['n_dropped']} | "
                  f"{r['duration_sec']:.1f} | {r['read_share']:.1%} | {r['offset_span_gib']:.2f} | {r.get('start_utc','-')} |")
     L.append("\n## Locality\n")
-    L.append("| Volume | Sequential | Near-seq (≤128 KiB) | Random | Median jump (MiB) | "
+    L.append("| Volume | Sequential | Near-seq (<=128 KiB) | Random | Median jump (MiB) | "
              "Mean seq. run | Top-10% regions' share | 4 KiB block reuse | Footprint (MiB) |")
     L.append("|---|---|---|---|---|---|---|---|---|")
     for _, r, _ in runs:
@@ -312,7 +312,7 @@ def write_tables(runs):
                  f"{r['distinct_offset_size_pairs']:,} distinct (Offset, Size) pairs; "
                  f"median reuse distance {r['median_reuse_distance']} requests; "
                  f"busiest minute starts at {r['busiest_minute']['start_sec']} s with {r['busiest_minute']['n']:,} requests")
-    with open(os.path.join(OUT, "results.md"), "w") as fh:
+    with open(os.path.join(OUT, "results.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(L) + "\n")
 
 
@@ -327,9 +327,13 @@ def main():
     runs = [analyse(p, args.max_rows, args.origin_filetime) for p in args.traces]
     plot_all(runs)
     write_tables(runs)
-    with open(os.path.join(OUT, "results.json"), "w") as fh:
+    with open(os.path.join(OUT, "results.json"), "w", encoding="utf-8") as fh:
         json.dump([r for _, r, _ in runs], fh, indent=2, default=str)
-    print(open(os.path.join(OUT, "results.md")).read())
+    # Windows consoles often use a legacy code page (e.g. cp950); never crash on printing.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    with open(os.path.join(OUT, "results.md"), encoding="utf-8") as fh:
+        print(fh.read())
 
 
 if __name__ == "__main__":

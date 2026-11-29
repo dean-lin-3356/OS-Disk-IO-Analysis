@@ -8,7 +8,7 @@
 
 ## Locality
 
-| Volume | Sequential | Near-seq (≤128 KiB) | Random | Median jump (MiB) | Mean seq. run | Top-10% regions' share | 4 KiB block reuse | Footprint (MiB) |
+| Volume | Sequential | Near-seq (<=128 KiB) | Random | Median jump (MiB) | Mean seq. run | Top-10% regions' share | 4 KiB block reuse | Footprint (MiB) |
 |---|---|---|---|---|---|---|---|---|
 | hm_1 | 1.7% | 7.9% | 90.5% | 28.8 | 1.02 | 85.4% | 99.3% | 202.7 |
 

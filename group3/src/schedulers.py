@@ -100,7 +100,7 @@ def simulate(offsets: np.ndarray, sizes: np.ndarray, queue_depth: int,
     `batches` gives the queues as (start, stop) index pairs; by default the
     stream is cut into fixed groups of `queue_depth`.
     Returns per-algorithm: total distance, mean distance per request, and a
-    fairness measure — how many positions each request was pushed back
+    fairness measure - how many positions each request was pushed back
     relative to arrival order (max and 95th percentile).
     """
     offsets = np.asarray(offsets, dtype=np.int64)
