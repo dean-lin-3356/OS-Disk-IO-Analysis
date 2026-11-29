@@ -1,0 +1,211 @@
+[
+  {
+    "volume": "hm_1",
+    "file": "hm_1_cleaned.zip",
+    "format": "group1-cleaned",
+    "n_requests": 609311,
+    "n_dropped": 0,
+    "duration_sec": 595583.6587913,
+    "read_share": 0.953365358577147,
+    "n_reads": 580896,
+    "offset_span_gib": 25.435020446777344,
+    "start_utc": "2007-02-22 19:55:39.434557+00:00",
+    "end_utc": "2007-03-01 17:22:03.093348300+00:00",
+    "pattern": {
+      "all": {
+        "sequential": 0.016627004316357847,
+        "near-sequential": 0.07852160640724755,
+        "random": 0.9048513892763946
+      },
+      "Read_same_type": {
+        "sequential": 0.01738868470205459,
+        "near-sequential": 0.07835150930891124,
+        "random": 0.9042598059890342
+      },
+      "Write_same_type": {
+        "sequential": 0.009713521503484198,
+        "near-sequential": 0.11318364186668543,
+        "random": 0.8771028366298304
+      },
+      "median_abs_jump_mib": 28.845703125,
+      "mean_seq_run": 1.0169081077472546,
+      "max_seq_run": 86
+    },
+    "regions_touched_1mib": 316,
+    "top10pct_region_share": 0.8541188325830323,
+    "top1pct_region_share": 0.27690621045738545,
+    "distinct_offset_size_pairs": 10386,
+    "block_reuse_frac": 0.9934073075982545,
+    "footprint_mib": 202.74609375,
+    "median_reuse_distance": 167.0,
+    "reuse_within_100_frac": 0.32086391076072124,
+    "sched_by_q": {
+      "4": {
+        "FCFS": {
+          "total_distance": 88640726160384,
+          "mean_distance_per_req": 145476983.2817461,
+          "max_pushback": 0,
+          "p95_pushback": 0.0
+        },
+        "SSTF": {
+          "total_distance": 56094868115456,
+          "mean_distance_per_req": 92062785.86051458,
+          "max_pushback": 3,
+          "p95_pushback": 3.0
+        },
+        "LOOK": {
+          "total_distance": 59419108339712,
+          "mean_distance_per_req": 97518522.29766408,
+          "max_pushback": 3,
+          "p95_pushback": 3.0
+        }
+      },
+      "8": {
+        "FCFS": {
+          "total_distance": 88640726160384,
+          "mean_distance_per_req": 145476983.2817461,
+          "max_pushback": 0,
+          "p95_pushback": 0.0
+        },
+        "SSTF": {
+          "total_distance": 40892492953600,
+          "mean_distance_per_req": 67112678.01434736,
+          "max_pushback": 7,
+          "p95_pushback": 5.0
+        },
+        "LOOK": {
+          "total_distance": 42992804675584,
+          "mean_distance_per_req": 70559705.43053383,
+          "max_pushback": 7,
+          "p95_pushback": 5.0
+        }
+      },
+      "16": {
+        "FCFS": {
+          "total_distance": 88640726160384,
+          "mean_distance_per_req": 145476983.2817461,
+          "max_pushback": 0,
+          "p95_pushback": 0.0
+        },
+        "SSTF": {
+          "total_distance": 31375572563968,
+          "mean_distance_per_req": 51493527.22003706,
+          "max_pushback": 15,
+          "p95_pushback": 9.0
+        },
+        "LOOK": {
+          "total_distance": 33052217610240,
+          "mean_distance_per_req": 54245233.731608324,
+          "max_pushback": 15,
+          "p95_pushback": 9.0
+        }
+      },
+      "32": {
+        "FCFS": {
+          "total_distance": 88640726160384,
+          "mean_distance_per_req": 145476983.2817461,
+          "max_pushback": 0,
+          "p95_pushback": 0.0
+        },
+        "SSTF": {
+          "total_distance": 26523626914816,
+          "mean_distance_per_req": 43530523.681364685,
+          "max_pushback": 31,
+          "p95_pushback": 16.0
+        },
+        "LOOK": {
+          "total_distance": 27818482585600,
+          "mean_distance_per_req": 45655638.23006642,
+          "max_pushback": 31,
+          "p95_pushback": 16.0
+        }
+      },
+      "64": {
+        "FCFS": {
+          "total_distance": 88640726160384,
+          "mean_distance_per_req": 145476983.2817461,
+          "max_pushback": 0,
+          "p95_pushback": 0.0
+        },
+        "SSTF": {
+          "total_distance": 24702167365632,
+          "mean_distance_per_req": 40541147.89595461,
+          "max_pushback": 63,
+          "p95_pushback": 28.0
+        },
+        "LOOK": {
+          "total_distance": 25955336600576,
+          "mean_distance_per_req": 42597846.74915765,
+          "max_pushback": 63,
+          "p95_pushback": 28.0
+        }
+      }
+    },
+    "queue_stats": {
+      "4": {
+        "n_queues": 179122,
+        "share_req_in_shared_queue": 0.9650523295985137,
+        "mean_queue_len_when_shared": 3.72568238842284,
+        "median_queue_len_per_request": 4.0,
+        "share_queues_at_cap": 0.7239088442514041
+      },
+      "8": {
+        "n_queues": 110332,
+        "share_req_in_shared_queue": 0.9738048385799698,
+        "mean_queue_len_when_shared": 6.287418804505622,
+        "median_queue_len_per_request": 8.0,
+        "share_queues_at_cap": 0.4923503607294348
+      },
+      "16": {
+        "n_queues": 78377,
+        "share_req_in_shared_queue": 0.9776518067128281,
+        "mean_queue_len_when_shared": 9.198486720197653,
+        "median_queue_len_per_request": 16.0,
+        "share_queues_at_cap": 0.2557638082600763
+      },
+      "32": {
+        "n_queues": 65171,
+        "share_req_in_shared_queue": 0.9789204527737067,
+        "mean_queue_len_when_shared": 11.398838075945497,
+        "median_queue_len_per_request": 20.0,
+        "share_queues_at_cap": 0.09221893173343972
+      },
+      "64": {
+        "n_queues": 61016,
+        "share_req_in_shared_queue": 0.9791190377327834,
+        "mean_queue_len_when_shared": 12.353508790093802,
+        "median_queue_len_per_request": 22.0,
+        "share_queues_at_cap": 0.02879572571128884
+      }
+    },
+    "fixed_q16": {
+      "FCFS": {
+        "total_distance": 88640726160384,
+        "mean_distance_per_req": 145476983.2817461,
+        "max_pushback": 0,
+        "p95_pushback": 0.0
+      },
+      "SSTF": {
+        "total_distance": 20926884597760,
+        "mean_distance_per_req": 34345161.334293984,
+        "max_pushback": 15,
+        "p95_pushback": 11.0
+      },
+      "LOOK": {
+        "total_distance": 21570602807296,
+        "mean_distance_per_req": 35401630.37807622,
+        "max_pushback": 15,
+        "p95_pushback": 11.0
+      }
+    },
+    "shuffled_q16_mean": {
+      "FCFS": 231112259.5180773,
+      "SSTF": 105298703.22031802,
+      "LOOK": 106962234.66835952
+    },
+    "busiest_minute": {
+      "start_sec": 569520,
+      "n": 29518
+    }
+  }
+]
