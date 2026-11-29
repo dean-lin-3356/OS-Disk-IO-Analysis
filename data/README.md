@@ -5,7 +5,7 @@
 MSR Cambridge Block I/O Traces
 
 GitHub Repository:
-https://github.com/cacheMon/cache_dataset
+[https://github.com/cacheMon/cache_dataset](https://s3.amazonaws.com/cache-datasets/index.html#cache_dataset_txt/2008_msr/)
 
 ## Download Link
 
