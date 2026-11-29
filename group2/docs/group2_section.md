@@ -23,9 +23,14 @@ distribution is strongly right-skewed. Percentiles use linear interpolation (Num
 4. *First access vs re-access*: in time order, a request is a *re-access* if its start offset
    has appeared in any earlier request (read or write), otherwise a *first access*. This is an
    indirect indicator of caching, since the trace does not record cache hits.
+5. *Access pattern*: Group 3 labels every request as sequential, near-sequential or random
+   (`group3/results/access_labels_hm_1.csv.gz`, see the Storage Access Patterns section for the
+   definitions). We join these labels to our latency data by `row_id` and check that the
+   operation type of every row matches.
 
 All numbers below come from `group2/results/`; figures are in `group2/results/figures/`.
-Reproduce with `python group2/latency_analysis.py` from the repository root.
+Reproduce from the repository root with
+`python group2/latency_analysis.py --access-labels group3/results/access_labels_hm_1.csv.gz`.
 
 ## Results
 
@@ -109,6 +114,32 @@ same start offset, for reads (left) and writes (right).*
 5,228 distinct offsets (`results/reaccess_summary.csv`). Re-accessed reads have a P50 about
 8.4 times lower than first accesses (0.116 vs 0.967 ms), and lower P95 and P99 as well.
 
+### Access pattern
+
+| | Pattern | Requests | Mean (ms) | P50 (ms) | P95 (ms) | P99 (ms) |
+|---|---|---:|---:|---:|---:|---:|
+| Read | Sequential | 9,859 | 0.581 | 0.122 | 2.671 | 6.020 |
+| Read | Near-sequential | 45,212 | 0.551 | 0.116 | 2.830 | 8.634 |
+| Read | Random | 525,824 | 1.151 | 0.116 | 5.078 | 19.153 |
+| Write | Sequential | 272 | 1.952 | 0.394 | 6.978 | 33.221 |
+| Write | Near-sequential | 2,632 | 2.036 | 0.230 | 5.504 | 51.945 |
+| Write | Random | 25,511 | 1.661 | 0.201 | 3.333 | 39.251 |
+
+*Table 4. Response time by Group 3 access pattern (`results/access_pattern_latency.csv`).
+The first request of the trace has no predecessor and is labelled "first"; it is listed in the
+CSV but not here.*
+
+![Figure 6](../results/figures/fig6_access_pattern_latency.png)
+
+*Figure 6. P50, P95 and P99 response time (ms, log scale) by access pattern, for reads (left)
+and writes (right).*
+
+For reads, the typical request is equally fast in all three patterns (P50 0.116–0.122 ms).
+Random reads differ only in the tail: their P95 (5.078 ms) is about 1.9 times and their P99
+(19.153 ms) about 3.2 times that of sequential reads, and their mean is about 2.0 times higher.
+Writes show no consistent ordering: random writes have the lowest P50 and P95, and the
+sequential group contains only 272 requests.
+
 ## Discussion
 
 **Caching dominates latency.** A P50 of about 0.1 ms is far below the seek plus rotational
@@ -123,6 +154,14 @@ does the opposite, which suggests that the disk is far from saturation and that 
 on cache hit rate, not on queueing. A plausible explanation is that bursts consist mostly of
 repeated reads of hot data, while quiet periods contain isolated requests that miss the cache.
 This is a hypothesis: we have not yet measured re-access share per IOPS quartile.
+
+**Random access is slower only when the cache misses.** On a mechanical disk, a random request
+normally pays an extra seek, so random I/O is expected to be slower. In `hm_1` this holds only
+in the tail. Because almost all reads re-access a small set of offsets, most random reads are
+served from cache, where position on the disk does not matter, and their median equals that of
+sequential reads. The seek penalty appears only in the minority of requests that reach the
+platter, which raises P95 and P99. The physical location of a request therefore matters much
+less than whether its data is already cached.
 
 **Size and transfer time.** Larger requests need longer data transfer and are less likely to
 be fully cached, which matches the positive size–latency correlation.
@@ -140,6 +179,8 @@ and produces occasional long delays.
 - The trace does not record cache hits. "Re-access" is an indirect indicator and only matches
   identical start offsets, not partially overlapping requests.
 - Correlations show association, not causation.
+- Access-pattern labels come from Group 3 and depend on their thresholds; the comparison is
+  descriptive and does not control for request size or cache state.
 - Reads (95.3%) dominate the workload; write statistics rest on 28,415 requests, and some write
   size groups contain fewer than 1,000 requests.
 
