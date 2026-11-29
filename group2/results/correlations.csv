@@ -1,0 +1,5 @@
+pair,op,unit,spearman_rho
+size_kib vs latency_ms,Read,per request,0.492
+size_kib vs latency_ms,Write,per request,0.562
+iops vs mean_ms,All,per 60-s window,-0.551
+iops vs p95_ms,All,per 60-s window,-0.443

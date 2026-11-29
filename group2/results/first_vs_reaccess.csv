@@ -1,0 +1,5 @@
+op,access,count,mean_ms,p50_ms,p95_ms,p99_ms
+Read,First access,4290,3.905,0.967,13.6601,59.1228
+Read,Re-access,576606,1.0733,0.1158,4.8589,17.3307
+Write,First access,2987,4.0574,0.445,27.9174,70.2446
+Write,Re-access,25428,1.4213,0.1954,2.9029,33.6052

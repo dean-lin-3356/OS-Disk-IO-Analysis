@@ -1,0 +1,7 @@
+metric,value
+rows,609311.0
+time_span_h,165.4
+windows_total,9927.0
+windows_with_io,2309.0
+windows_with_io_pct,23.3
+median_iops_active_windows,1.72

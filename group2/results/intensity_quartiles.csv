@@ -1,0 +1,5 @@
+iops_quartile,windows,mean_iops,median_window_mean_ms,median_window_p95_ms
+Q1 (lowest),589,0.0763,5.7075,10.4468
+Q2,566,0.7586,3.2059,10.1204
+Q3,580,2.6178,0.4036,0.6593
+Q4 (highest),574,14.2175,0.3971,0.6933
