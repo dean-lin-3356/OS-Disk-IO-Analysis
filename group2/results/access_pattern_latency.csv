@@ -1,0 +1,8 @@
+op,pattern,count,mean_ms,p50_ms,p95_ms,p99_ms
+Read,first,1,11.3736,11.3736,11.3736,11.3736
+Read,near-sequential,45212,0.5511,0.1161,2.8303,8.6343
+Read,random,525824,1.1505,0.116,5.0781,19.1527
+Read,sequential,9859,0.5809,0.1221,2.6713,6.0196
+Write,near-sequential,2632,2.0364,0.2302,5.5035,51.945
+Write,random,25511,1.6608,0.2007,3.3333,39.2514
+Write,sequential,272,1.9524,0.3935,6.9781,33.2206
