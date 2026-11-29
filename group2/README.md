@@ -9,15 +9,12 @@ From the **repository root**:
 
 ```bash
 pip install -r group2/requirements.txt
-python group2/latency_analysis.py
+python group2/latency_analysis.py --access-labels group3/results/access_labels_hm_1.csv.gz
 ```
 
-Runs in about 10 seconds. To compare latency by Group 3's access-pattern labels
-(CSV with `row_id` and one label column):
-
-```bash
-python group2/latency_analysis.py --access-labels group3/results/<labels_file>.csv
-```
+Runs in about 15 seconds. `--access-labels` adds the comparison by Group 3's access pattern
+(Figure 6); it joins on `row_id`, uses the `pattern` column, and stops if the `Type` of any row
+differs from Group 1's data. Without it, Figures 1–5 are still produced.
 
 ## Files
 
@@ -41,7 +38,7 @@ python group2/latency_analysis.py --access-labels group3/results/<labels_file>.c
 | `intensity_quartiles.csv` | Windows grouped by IOPS quartile |
 | `correlations.csv` | Spearman correlations (size vs latency, IOPS vs latency) |
 | `first_vs_reaccess.csv`, `reaccess_summary.csv` | First access vs re-access of the same offset |
-| `access_pattern_latency.csv` | Latency by Group 3 access pattern (only with `--access-labels`) |
+| `access_pattern_latency.csv` | Latency by Group 3 access pattern (with `--access-labels`) |
 
 ## Conventions
 

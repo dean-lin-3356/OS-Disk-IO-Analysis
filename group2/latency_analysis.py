@@ -131,15 +131,21 @@ def access_pattern_analysis(df, path, label_col):
     lab = pd.read_csv(path)
     if "row_id" not in lab.columns:
         raise SystemExit(f"{path} has no row_id column")
+    if label_col is None and "pattern" in lab.columns:
+        label_col = "pattern"
     if label_col is None:
         others = [c for c in lab.columns if c != "row_id"]
         if len(others) != 1:
             raise SystemExit(f"Use --label-col to pick the label column from {others}")
         label_col = others[0]
-    lab = lab.set_index("row_id")[label_col].rename("pattern")
+    lab = lab.set_index("row_id")
     if len(lab) != len(df) or not lab.index.isin(df.index).all():
         raise SystemExit(f"{path}: {len(lab)} labels do not match {len(df)} rows by row_id")
-    d = df.join(lab)
+    if "Type" in lab.columns:                     # cross-check the row alignment
+        mismatch = (lab["Type"].reindex(df.index) != df.op).sum()
+        if mismatch:
+            raise SystemExit(f"{path}: Type differs from Group 1 data in {mismatch} rows")
+    d = df.join(lab[label_col].rename("pattern"))
     return by_op(d, "latency_ms", "pattern")[["count", "mean_ms", "p50_ms", "p95_ms", "p99_ms"]]
 
 
@@ -249,7 +255,8 @@ def fig_compare(table, groups, name, title_fmt):
     fig, axes = plt.subplots(1, len(ops), figsize=(5.8 * len(ops), 4.3), squeeze=False)
     shades = ["#bdbdbd", GREY, "#4a4a4a"]
     for a, o in zip(axes[0], ops):
-        present = [g for g in groups if g in table.loc[o].index]
+        present = [g for g in groups if g in table.loc[o].index
+                   and table.loc[(o, g), "count"] >= MIN_GROUP]
         colors = shades[:len(present) - 1] + [COLORS[o]]
         grouped_bars(a, table.loc[o], present, colors, log=True)
         style(a, title_fmt.format(op=o), "", "Latency (ms, log scale)")
@@ -265,8 +272,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--data", type=Path, default=DATA)
     p.add_argument("--access-labels", type=Path,
-                   help="Group 3 per-request labels (CSV with row_id + one label column)")
-    p.add_argument("--label-col", help="label column name in --access-labels")
+                   help="Group 3 per-request labels (CSV or CSV.GZ with row_id + label column)")
+    p.add_argument("--label-col", help="label column in --access-labels (default: pattern "
+                   "if present, else the only non-row_id column)")
     args = p.parse_args()
     if not args.data.exists():
         raise SystemExit(f"{args.data} not found - run from the repository root")
