@@ -22,6 +22,7 @@ from trace_io import load_trace  # noqa: E402
 from locality import (MIB, block_reuse, classify, jump_distance, pattern_summary,  # noqa: E402
                       region_concentration, top_share)
 from schedulers import fixed_batches, overlap_batches, simulate  # noqa: E402
+from cross_group_analysis import run_cross_group_analysis  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "results")
 FIG = os.path.join(OUT, "figures")
@@ -334,6 +335,10 @@ def main():
         sys.stdout.reconfigure(errors="replace")
     with open(os.path.join(OUT, "results.md"), encoding="utf-8") as fh:
         print(fh.read())
+
+    # Cross-group step: Group 3 access labels joined with response times (Fig 7, Fig 8).
+    print("\n[Group 3] Running cross-group latency analysis...")
+    run_cross_group_analysis(trace_path=args.traces[0], volume=runs[0][1]["volume"])
 
 
 if __name__ == "__main__":

@@ -109,6 +109,20 @@ Reduction compared with FCFS at each queue cap, real order *(Fig. 5)*:
 
 **Sensitivity check.** If we ignore timing and simply reorder every 16 consecutive requests, SSTF saves 76.4 % instead of 64.6 %. Reordering requests that were never waiting together overstates the benefit, which is why the main model uses the trace's timing.
 
+### 2.3 Cross-group check: response time by access pattern (trace-based)
+
+We joined our per-request labels with the ResponseTime column of Group 1's cleaned file on `row_id` (all 609,310 labelled requests, reads and writes together; script `src/cross_group_analysis.py`, output `results/cross_group_pattern_latency.csv`).
+
+| Pattern | Requests | Share | Mean | P50 | P95 | P99 |
+|---|---|---|---|---|---|---|
+| Sequential | 10,131 | 1.7 % | 0.62 ms | 0.123 ms | 2.81 ms | 6.69 ms |
+| Near-sequential | 47,844 | 7.9 % | 0.63 ms | 0.118 ms | 2.93 ms | 9.43 ms |
+| Random | 551,335 | 90.5 % | 1.17 ms | 0.117 ms | 5.07 ms | 20.49 ms |
+
+*(Figures 7 and 8)*
+
+**Finding 7: Random access does not slow down the typical request, but it stretches the tail.** The median is about 0.12 ms for all three patterns. The difference appears at the high end: the P99 of random requests is 20.5 ms, about 3.1 times the 6.7 ms of sequential requests, and the mean is almost twice as high. This fits the picture from Finding 3 and Group 2: most requests are fast repeats, and the slow ones are the few that have to travel to a new location. Two cautions: the sequential group is small (10,131 requests), and reads and writes are combined here. Group 2's Figure 6 shows the same comparison split by operation type.
+
 ---
 
 ## 3. Discussion: what this means for the OS
@@ -131,7 +145,7 @@ Reduction compared with FCFS at each queue cap, real order *(Fig. 5)*:
 
 - Group 1 found that hm_1 is 95.3 % reads with a median size of 8 KiB. That fits Findings 1 to 3: small random reads into a small hot area.
 - Group 2's first-access vs re-access comparison matches Finding 3 (see Discussion): re-accessed reads are about 8× faster at the median.
-- For further joint analysis we export one label per request in `results/access_labels_hm_1.csv.gz`: `row_id` (row number in Group 1's cleaned file, from 0), `Type`, `gap_bytes` (signed jump from the previous request's end; empty for the first request), `pattern` (sequential / near-sequential / random), `block_reused` (touches a 4 KiB block used before) and `hot_region_top10` (falls in the busiest 10 % of 1 MiB regions). Joining it with Group 2's latencies shows, for example, whether random requests take longer than sequential ones.
+- For further joint analysis we export one label per request in `results/access_labels_hm_1.csv.gz`: `row_id` (row number in Group 1's cleaned file, from 0), `Type`, `gap_bytes` (signed jump from the previous request's end; empty for the first request), `pattern` (sequential / near-sequential / random), `block_reused` (touches a 4 KiB block used before) and `hot_region_top10` (falls in the busiest 10 % of 1 MiB regions). Section 2.3 uses this file; Group 2 uses it for the same comparison split by reads and writes.
 
 ---
 
@@ -149,7 +163,11 @@ Reduction compared with FCFS at each queue cap, real order *(Fig. 5)*:
 
 **Figure 6.** Simulation at queue cap 16: mean logical movement per request (MiB) in the real order (solid) and with the same queues but shuffled addresses (hatched, mean of 5 shuffles).
 
-Image files: `results/figures/fig1_offset_vs_time.png` to `fig6_real_vs_shuffled.png`.
+**Figure 7.** Response time (ms, log scale) of all hm_1 requests by access pattern. Box = 25th to 75th percentile, orange line = median, whiskers = 5th and 95th percentile; points beyond the whiskers are not drawn.
+
+**Figure 8.** P95 and P99 response time (ms) by access pattern, all hm_1 requests.
+
+Image files: `results/figures/fig1_offset_vs_time.png` to `fig8_latency_p95_p99.png`.
 
 ## References
 

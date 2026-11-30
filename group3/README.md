@@ -9,6 +9,7 @@ run_all.py               # one command: analysis + figures + tables
 src/trace_io.py          # reads Group 1's cleaned CSV (or a raw MSR trace), unit conversion
 src/locality.py          # jump distance, sequential/random shares, hot regions, block reuse
 src/schedulers.py        # FCFS, SSTF, LOOK, queue model based on overlapping requests
+src/cross_group_analysis.py  # access pattern vs response time (Fig 7, Fig 8), run by run_all.py
 tests/                   # unit tests (textbook example + queue model)
 results/                 # generated: figures/*.png, results.md, results.json, access_labels_hm_1.csv.gz
 docs/group3_section.md   # Methodology / Results / Discussion for the report
