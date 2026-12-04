@@ -202,17 +202,18 @@ For detailed dependencies, input files, and execution instructions, refer to the
 
 ## 11. Individual Contributions
 
-The project is divided into four work packages, with seven members contributing to the research.
+The contributions are based on member-provided task lists for Groups 1–3 and a proposed summary of project integration. Presentation assignments for Group 2 are provisional because its submitted page numbers differ from the final 22-slide deck; the integration summary is also subject to confirmation.
 
-| Member | Responsibility | Individual Contribution |
-|---|---|---|
-| Member 1 | Dataset and Preprocessing | Dataset selection, data validation, cleaning, unit conversion, and documentation |
-| Member 2 | Workload Analysis | Read/write analysis, request size distribution, IOPS analysis, and visualization |
-| Member 3 | Response Time Analysis | Latency statistics, percentile analysis, read/write comparison, and request size analysis |
-| Member 4 | Response Time Investigation | I/O intensity, repeated access analysis, access pattern comparison, and interpretation |
-| Member 5 | Storage Access Locality | Spatial locality, temporal locality, sequential/random classification, and hot-region analysis |
-| Member 6 | Disk Scheduling | FCFS, SSTF, LOOK simulation, queue-depth comparison, shuffled-address experiments, and cross-group analysis |
-| Member 7 | Project Integration | GitHub repository management, dataset coordination, research integration, result review, presentation design, and final project organization |
+| Member | Responsibility | Individual contribution | Presentation slides |
+|---|---|---|---|
+| 莊澤洋 | Dataset and preprocessing | Collected and selected the MSR Cambridge dataset; wrote preprocessing and cleaning code; standardized formats and units; created the data dictionary; checked data quality, integrity and anomalies; organized cleaned data and GitHub documentation. | 3–4 |
+| 廖昌壘 | Workload analysis | Analyzed read/write ratios, request-size distributions, IOPS trends and burstiness; produced four workload figures; compiled statistics and read/write comparisons; drafted preliminary findings and conclusions; organized code, figures and GitHub documentation. | 5–8 |
+| 詹富期 | Latency metrics and request size | Defined Mean, P50, P95 and P99 and comparison methods; wrote the data loader and validated cleaned data; developed shared statistical functions and chart styles; calculated read/write latency and distributions; analyzed size–latency Spearman correlations; produced Figs. 1–3 and Table 1; wrote read/write and request-size sections and README; consolidated limitations and reproducibility guidance. | 9–11 (proposed) |
+| 余發宇 | Latency relationships and cross-group analysis | Designed 60-second windows and IOPS quartiles; analyzed intensity versus latency and first versus repeated access as an indirect caching indicator; joined Group 3 labels using row_id; calculated read/write latency by access pattern; produced Figs. 4–6 and Tables 2–4; wrote the discussion; independently checked numerical results against output tables. | 12–13 (proposed) |
+| 柯予恩 | Locality and scheduling simulation | Designed RQ3 methods and simulation assumptions; wrote the loader and validated Group 1 data; implemented locality analysis, scheduling algorithms, control experiments and unit tests; produced Figs. 1–6 and result tables; exported per-request labels and integrated Group 2 results; proposed reproducibility standards; independently checked all numbers; wrote report sections and README. | 14–16 |
+| 胡宇衡 | Cross-group validation and visualization | Reproduced the workflow locally; reported Windows encoding errors and proposed fixes; implemented row_id-based cross-group analysis; calculated latency statistics for three access patterns; produced Figs. 7–8; integrated the analysis into the main program. | 17–18 |
+| 林鼎恩 | Project coordination and integration | Established and managed the GitHub repository and project structure; coordinated weekly work, shared trace selection and unit conventions; reviewed and integrated research results and OS discussion; prepared the 22-slide English presentation with original figures and speaker notes; maintained README and GitHub Pages; prepared opening and closing remarks. | 1–2, 19–22 (proposed) |
+
 
 ## 12. Project Deliverables
 
