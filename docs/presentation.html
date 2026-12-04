@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Group 7 | Disk I/O and Storage Workload Analysis (Image-based)</title>
+<style>
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg,#000)}
+*{box-sizing:border-box}
+:root{
+  --slide-bg:#0b192a;--stage-bg:#050b12;--ink:#edf6f8;--teal:#6de0ce;--muted:#a8c4cf;
+  --orange:#f1b37e;--line:#365868;--panel:#102b39d8;--panel2:#123545d8;
+}
+body{font-family:'Trebuchet MS','DejaVu Sans',sans-serif;color:var(--ink)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--slide-bg)}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;background:
+  radial-gradient(ellipse at 85% 35%,#14394a 0%,transparent 50%),
+  linear-gradient(#65d8cc0b 1px,transparent 1px),
+  linear-gradient(90deg,#65d8cc0b 1px,transparent 1px),
+  var(--slide-bg);
+  background-size:auto,64px 64px,64px 64px,auto;
+  transition:opacity .32s ease;
+}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+.mast,.foot{position:absolute;left:100px;right:100px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font:22px 'DejaVu Sans Mono',monospace;letter-spacing:1.5px}
+.mast{top:55px;border-bottom:2px solid var(--line);padding-bottom:20px}
+.foot{bottom:42px;border-top:2px solid var(--line);padding-top:18px;font-size:19px}
+.body{position:absolute;left:100px;right:100px;top:135px;bottom:115px}
+.kicker{color:var(--teal);font:23px 'DejaVu Sans Mono',monospace;letter-spacing:3px;text-transform:uppercase;margin:0 0 16px}
+h1,h2,h3,p{margin:0}
+h1{font-size:108px;line-height:1.02;letter-spacing:-4px;max-width:1280px}
+h2{font-size:66px;line-height:1.1;letter-spacing:-2px;margin-bottom:28px;max-width:1700px}
+h3{font-size:34px;line-height:1.2;margin-bottom:14px}
+p{font-size:30px;line-height:1.35;color:var(--muted)}
+.small{font-size:24px}.tiny{font-size:20px}
+.accent{color:var(--teal)} .orange{color:var(--orange)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:start}
+.split-40{display:grid;grid-template-columns:.85fr 1.15fr;gap:38px;align-items:start}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.cols-2{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
+.panel{background:var(--panel);border-top:3px solid var(--teal);padding:24px;min-width:0}
+.panel.soft{background:var(--panel2)}
+.num{font-size:86px;font-weight:800;letter-spacing:-3px;color:var(--teal);line-height:1.02}.num.mid{font-size:68px}
+.label{font-size:26px;color:var(--muted);margin-top:8px}
+.call{margin-top:24px;padding:18px 22px;border-left:5px solid var(--teal);background:#133342;color:var(--ink);font-size:28px;line-height:1.3}
+.rows{display:grid;gap:0}.row{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding:14px 0;font-size:28px;color:var(--muted)}.row strong{color:var(--ink);text-align:right}
+.bigbar{display:flex;height:66px;margin:28px 0 16px;overflow:hidden;background:#294553}.bigbar div{display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#081b24}
+.hero-note{max-width:1180px;margin-top:28px}
+.img-grid-2,.img-grid-3{display:grid;gap:24px}.img-grid-2{grid-template-columns:repeat(2,1fr)}.img-grid-3{grid-template-columns:repeat(3,1fr)}
+.figure-card{background:rgba(16,43,57,.92);border:1px solid #294d5d;border-top:3px solid var(--teal);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.figure-card img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.figure-card.tall img{height:600px}.figure-card.medium img{height:460px}.figure-card.wide img{height:390px}.figure-card.small img{height:310px}
+.figcap{font-size:21px;line-height:1.35;color:var(--muted)}
+.figcap strong{color:var(--ink)}
+.badges{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 8px}.badge{padding:8px 14px;border:1px solid #4b6f7e;border-radius:999px;font-size:19px;color:var(--ink);background:#102b39}
+.table{width:100%;border-collapse:collapse;font-size:26px}.table td,.table th{padding:12px 10px;text-align:right;border-bottom:1px solid var(--line)}.table th:first-child,.table td:first-child{text-align:left}.table th{color:var(--teal);font-weight:600}
+.source{font-size:18px;color:var(--muted);position:absolute;bottom:0;left:0;right:0}
+.reveal{opacity:0;transform:translateY(22px)} .active .reveal{animation:rise .55s both;animation-delay:var(--delay,0s)}
+.active .stagger>*{opacity:0;transform:translateY(18px);animation:rise .55s both}.active .stagger>*:nth-child(1){animation-delay:.08s}.active .stagger>*:nth-child(2){animation-delay:.16s}.active .stagger>*:nth-child(3){animation-delay:.24s}.active .stagger>*:nth-child(4){animation-delay:.32s}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.deck-controls{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:1000;display:flex;gap:7px;align-items:center;padding:7px;background:#07131eea;border:1px solid #456879;border-radius:10px;color:white;font:14px sans-serif;transition:opacity .3s}
+.deck-controls button{background:#142d3d;color:white;border:1px solid #416275;border-radius:6px;padding:9px 12px;cursor:pointer;font:14px sans-serif}
+.deck-controls button:focus-visible{outline:2px solid var(--teal)}
+.deck-controls.quiet:not(:hover):not(:focus-within){opacity:0}
+.progress{position:fixed;bottom:0;left:0;height:3px;background:var(--teal);z-index:1001;transition:width .3s}
+.notes{position:fixed;z-index:1002;right:15px;top:15px;width:min(490px,90vw);max-height:75vh;overflow:auto;padding:20px;background:#07131ef5;border:1px solid #6de0ce;color:white;border-radius:10px;font:16px/1.5 sans-serif;white-space:pre-wrap}.notes[hidden]{display:none}
+.editing [contenteditable]{outline:1px dashed var(--teal)}
+a{color:var(--teal)}
+@media print{html,body{width:1920px;height:auto;overflow:visible;background:#fff}.deck-viewport{position:static;overflow:visible;background:#fff}.deck-stage{position:static;width:auto;height:auto;transform:none!important;background:none}.slide{position:relative;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;width:1920px;height:1080px;break-after:page;page-break-after:always}.slide:last-child{break-after:auto;page-break-after:auto}.deck-controls,.progress,.notes{display:none!important}.reveal,.stagger>*{animation:none!important;opacity:1!important;transform:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important}}
+</style>
+</head>
+<body>
+<div class="deck-viewport"><main class="deck-stage">
+
+<section class="slide cover active" aria-label="Disk I/O and Storage Workload Analysis" data-notes="Opening slide. This version uses the original uploaded figure files from Groups 1, 2 and 3.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">TRACE-BASED STORAGE ANALYSIS</p>
+    <div class="reveal">
+      <h1><span class="accent">Disk I/O</span><br>and Storage<br>Workload Analysis</h1>
+      <p class="hero-note">Full-English animated web presentation rebuilt with the original figure images uploaded by <span class="accent">Group 1</span>, <span class="accent">Group 2</span> and <span class="accent">Group 3</span>.</p>
+      <div class="badges">
+        <span class="badge">Common trace: MSR Cambridge hm_1</span>
+        <span class="badge">Dataset + Workload</span>
+        <span class="badge">Latency</span>
+        <span class="badge">Locality + Scheduling</span>
+      </div>
+      <div class="call">Key idea: the same workload is examined from three angles, then integrated into one OS-level interpretation.</div>
+    </div>
+  </div>
+  <footer class="foot"><span>Image-grounded version</span><span>01 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Research scope" data-notes="Introduce the project scope and the three research questions.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">INTRODUCTION / PROJECT SCOPE</p>
+    <h2>One common trace, three complementary questions</h2>
+    <div class="reveal">
+      <div class="cols stagger">
+        <div class="panel"><p class="kicker">RQ 01</p><h3>Workload</h3><p>What are the request mix, request size distribution and burst characteristics of the trace?</p></div>
+        <div class="panel"><p class="kicker">RQ 02</p><h3>Latency</h3><p>How do operation type, request size, intensity and repeated access relate to response time?</p></div>
+        <div class="panel"><p class="kicker">RQ 03</p><h3>Locality</h3><p>How sequential or random is the trace, and how much can simplified scheduling exploit locality?</p></div>
+      </div>
+      <p class="call">All teams use the same cleaned <strong>hm_1</strong> trace, so cross-team comparisons are directly aligned.</p>
+    </div>
+    <p class="source">Based on Groups 1–3 README and section documents</p>
+  </div>
+  <footer class="foot"><span>MSR Cambridge · hm_1</span><span>02 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Dataset and preprocessing" data-notes="Summarize Group 1 preprocessing and the shared dataset setup.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 1 / DATASET & PREPROCESSING</p>
+    <h2>Dataset standardization makes cross-group analysis possible</h2>
+    <div class="split reveal">
+      <div>
+        <div class="num">609,311</div>
+        <p class="label">requests in the common cleaned file</p>
+        <div class="rows" style="margin-top:18px">
+          <div class="row"><span>Selected trace</span><strong>MSR Cambridge hm_1</strong></div>
+          <div class="row"><span>Trace span</span><strong>595,583.6588 s (6.89 days)</strong></div>
+          <div class="row"><span>Original source</span><strong>msr-cambridge1.tar</strong></div>
+          <div class="row"><span>Rows removed</span><strong>None</strong></div>
+        </div>
+        <div class="call">Group 1 converted <strong>Timestamp → relative seconds</strong>, <strong>Size → KiB</strong>, and <strong>ResponseTime → ms</strong>, while keeping the original 7-column structure for all later teams.</div>
+      </div>
+      <div class="panel soft">
+        <h3>Preprocessing checklist</h3>
+        <div class="rows">
+          <div class="row"><span>Integrity check</span><strong>Completed</strong></div>
+          <div class="row"><span>Missing values</span><strong>Checked</strong></div>
+          <div class="row"><span>Abnormal records</span><strong>Checked</strong></div>
+          <div class="row"><span>Duplicate policy</span><strong>4 exact repeats retained</strong></div>
+          <div class="row"><span>Shared output</span><strong>hm_1_cleaned.csv / zip</strong></div>
+        </div>
+        <p class="small" style="margin-top:16px">This common cleaned dataset is the foundation for Group 2 latency analysis and Group 3 locality analysis.</p>
+      </div>
+    </div>
+    <p class="source">Group 1 README_workload.md and research_findings.md</p>
+  </div>
+  <footer class="foot"><span>Group 1</span><span>03 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Workload figures 1" data-notes="Use Group 1 uploaded images for workload composition and request size distribution.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 1 / WORKLOAD ANALYSIS</p>
+    <h2>Read-heavy workload dominated by small requests</h2>
+    <div class="img-grid-2 reveal">
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group1/figures/read_write_ratio.png" alt="Group 1 figure: read write ratio"><p class="figcap"><strong>Figure from Group 1.</strong> Reads account for <span class="accent">95.34%</span> of all requests, while writes account for <span class="orange">4.66%</span>.</p></div>
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group1/figures/request_size_distribution.png" alt="Group 1 figure: request size distribution"><p class="figcap"><strong>Figure from Group 1.</strong> The dominant exact request size is <span class="accent">8 KiB</span>, which represents the majority of operations.</p></div>
+    </div>
+    <p class="source">Original images: group1/figures/read_write_ratio.png and request_size_distribution.png</p>
+  </div>
+  <footer class="foot"><span>Group 1 figures</span><span>04 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Workload figures 2" data-notes="Continue Group 1 with burstiness and read/write size comparison using original images.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 1 / WORKLOAD ANALYSIS</p>
+    <h2>Burstiness and operation-size differences provide context</h2>
+    <div class="img-grid-2 reveal">
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group1/figures/iops_over_time.png" alt="Group 1 figure: IOPS over time"><p class="figcap"><strong>Figure from Group 1.</strong> Request arrivals are highly bursty: the mean issue rate is about <span class="accent">1.023 IOPS</span>, yet peak one-second activity reaches <span class="accent">3,681 IOPS</span>.</p></div>
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group1/figures/read_write_size.png" alt="Group 1 figure: read write size comparison"><p class="figcap"><strong>Figure from Group 1.</strong> Both operations have an <span class="accent">8 KiB median</span>, but writes show a higher mean size than reads.</p></div>
+    </div>
+    <p class="source">Original images: group1/figures/iops_over_time.png and read_write_size.png</p>
+  </div>
+  <footer class="foot"><span>Group 1 figures</span><span>05 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Workload takeaway" data-notes="Bridge from Group 1 to Group 2.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 1 / TAKEAWAY</p>
+    <h2>Why Group 1 matters to the rest of the project</h2>
+    <div class="reveal split-40">
+      <div class="panel">
+        <div class="num mid">95%</div><p class="label">read-dominant traffic</p>
+        <div class="num mid" style="margin-top:24px">8 KiB</div><p class="label">most common request size</p>
+        <div class="num mid" style="margin-top:24px">bursty</div><p class="label">arrival behavior across the week</p>
+      </div>
+      <div>
+        <p>These workload facts explain why later analyses focus on:</p>
+        <div class="rows" style="margin-top:16px">
+          <div class="row"><span>Latency tails</span><strong>Small, repeated reads may be fast, but some outliers remain slow</strong></div>
+          <div class="row"><span>Cache effects</span><strong>Frequent repeated access may dominate perceived response time</strong></div>
+          <div class="row"><span>Locality</span><strong>A bursty workload can still revisit a small hot area</strong></div>
+        </div>
+        <div class="call">Group 1 establishes the baseline: <strong>what the workload looks like before we ask why some requests are fast or slow.</strong></div>
+      </div>
+    </div>
+    <p class="source">Synthesis from Group 1 findings</p>
+  </div>
+  <footer class="foot"><span>Transition</span><span>06 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Latency overview" data-notes="Introduce Group 2 methodology and main statistics.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 2 / RESPONSE TIME INVESTIGATION</p>
+    <h2>Latency is low in the typical case, but the tail is long</h2>
+    <div class="split reveal">
+      <div class="panel soft">
+        <h3>Main measurement logic</h3>
+        <p>Group 2 uses all <strong>609,311</strong> requests and reports not only the mean, but also <strong>P50</strong>, <strong>P95</strong> and <strong>P99</strong>, because response time is strongly right-skewed.</p>
+        <table class="table" style="margin-top:18px">
+          <tr><th>Operation</th><th>P50 (ms)</th><th>P95 (ms)</th><th>P99 (ms)</th></tr>
+          <tr><td>All</td><td>0.117</td><td>4.904</td><td>18.967</td></tr>
+          <tr><td>Read</td><td>0.116</td><td>4.910</td><td>17.665</td></tr>
+          <tr><td>Write</td><td>0.204</td><td>4.045</td><td>39.912</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="bigbar"><div style="width:95.34%;background:#6de0ce">Reads 95.34%</div><div style="width:4.66%;background:#f1b37e">Writes 4.66%</div></div>
+        <p>Typical requests are very fast, but the slowest 1% are much slower than the median. For writes, the P99 latency is about <span class="orange">2.3×</span> the read P99.</p>
+        <div class="call">Group 2 asks: <strong>what makes a disk request fast or slow in this trace?</strong></div>
+      </div>
+    </div>
+    <p class="source">Group 2 section document and talk script</p>
+  </div>
+  <footer class="foot"><span>Group 2</span><span>07 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Read write latency figures" data-notes="Use Group 2 original uploaded figure files for operation-level latency comparison.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 2 / FIGURES 1–2</p>
+    <h2>Operation type mainly changes the tail, not the typical case</h2>
+    <div class="img-grid-2 reveal">
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group2/results/figures/fig1_rw_latency_percentiles.png" alt="Group 2 figure 1"><p class="figcap"><strong>Figure 1 from Group 2.</strong> Mean, P50, P95 and P99 show that writes are especially slower in the extreme tail.</p></div>
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group2/results/figures/fig2_latency_distribution_cdf.png" alt="Group 2 figure 2"><p class="figcap"><strong>Figure 2 from Group 2.</strong> Most requests finish within 0.1–1 ms, but the log-scale distribution reveals a long right tail.</p></div>
+    </div>
+    <p class="source">Original images: group2/results/figures/fig1_rw_latency_percentiles.png and fig2_latency_distribution_cdf.png</p>
+  </div>
+  <footer class="foot"><span>Group 2 figures</span><span>08 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Size versus latency" data-notes="Use Group 2 size figure.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 2 / FIGURE 3</p>
+    <h2>Larger requests are generally slower</h2>
+    <div class="split reveal">
+      <div class="figure-card tall"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group2/results/figures/fig3_size_vs_latency.png" alt="Group 2 figure 3"><p class="figcap"><strong>Figure 3 from Group 2.</strong> Read latency rises sharply with request size; requests above 128 KiB have much higher median latency than 4–8 KiB requests.</p></div>
+      <div>
+        <div class="panel soft">
+          <h3>Interpretation</h3>
+          <p>Spearman correlation between size and latency is <strong>0.492</strong> for reads and <strong>0.562</strong> for writes.</p>
+          <p style="margin-top:16px">The dominant small-request workload from Group 1 helps keep typical latency low.</p>
+        </div>
+        <div class="call">Size matters, but it does not fully explain the entire latency pattern—especially the presence of very fast repeated reads.</div>
+      </div>
+    </div>
+    <p class="source">Original image: group2/results/figures/fig3_size_vs_latency.png</p>
+  </div>
+  <footer class="foot"><span>Group 2 figure</span><span>09 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Intensity versus latency" data-notes="Use Group 2 intensity figure.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 2 / FIGURE 4</p>
+    <h2>Higher I/O intensity does not mean higher latency here</h2>
+    <div class="split reveal">
+      <div class="figure-card tall"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group2/results/figures/fig4_intensity_vs_latency.png" alt="Group 2 figure 4"><p class="figcap"><strong>Figure 4 from Group 2.</strong> The busiest windows are not the slowest ones. The trace suggests that active periods often revisit hot data.</p></div>
+      <div>
+        <div class="panel soft">
+          <h3>Counter-intuitive result</h3>
+          <p>Group 2 expected heavier load to increase queueing delay, but the observed relation is often the reverse.</p>
+          <p style="margin-top:16px">This motivates a cache-oriented explanation rather than a simple queueing explanation.</p>
+        </div>
+        <div class="call">The trace indicates that <strong>what</strong> is being accessed may matter more than <strong>how many</strong> requests arrive at the same time.</div>
+      </div>
+    </div>
+    <p class="source">Original image: group2/results/figures/fig4_intensity_vs_latency.png</p>
+  </div>
+  <footer class="foot"><span>Group 2 figure</span><span>10 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="First access versus reaccess" data-notes="Use Group 2 cache-indicator figure.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 2 / FIGURE 5</p>
+    <h2>Repeated accesses are much faster than first-time accesses</h2>
+    <div class="split reveal">
+      <div>
+        <div class="panel">
+          <div class="num mid">99.3%</div><p class="label">of reads go to an offset seen before</p>
+          <div class="num mid" style="margin-top:24px">~8×</div><p class="label">re-accessed reads are faster than first reads</p>
+        </div>
+        <div class="call">This is Group 2's strongest indirect evidence that caching dominates latency in this workload.</div>
+      </div>
+      <div class="figure-card tall"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group2/results/figures/fig5_first_vs_reaccess.png" alt="Group 2 figure 5"><p class="figcap"><strong>Figure 5 from Group 2.</strong> Re-accesses are consistently lower-latency than first accesses for both reads and writes.</p></div>
+    </div>
+    <p class="source">Original image: group2/results/figures/fig5_first_vs_reaccess.png</p>
+  </div>
+  <footer class="foot"><span>Group 2 figure</span><span>11 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Access pattern versus latency" data-notes="Use Group 2 cross-group figure based on Group 3 labels.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 2 / FIGURE 6</p>
+    <h2>Random access mainly stretches the latency tail</h2>
+    <div class="split reveal">
+      <div class="figure-card tall"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group2/results/figures/fig6_access_pattern_latency.png" alt="Group 2 figure 6"><p class="figcap"><strong>Figure 6 from Group 2.</strong> Using Group 3 labels, the median latency stays similar, but random access increases the high-end tail.</p></div>
+      <div>
+        <div class="panel soft">
+          <h3>Key takeaway</h3>
+          <p>For reads, sequential and random access have similar medians. The difference appears at <strong>P99</strong>, where random requests are around <strong>3×</strong> slower.</p>
+        </div>
+        <div class="call">This supports the idea that many typical requests are served quickly regardless of position, while the slowest requests pay the real movement cost.</div>
+      </div>
+    </div>
+    <p class="source">Original image: group2/results/figures/fig6_access_pattern_latency.png</p>
+  </div>
+  <footer class="foot"><span>Group 2 figure</span><span>12 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Locality overview" data-notes="Introduce Group 3 methodology and the three image-backed topics.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 3 / STORAGE ACCESS PATTERNS</p>
+    <h2>Locality explains why many random-looking requests are still fast</h2>
+    <div class="reveal split">
+      <div>
+        <div class="rows">
+          <div class="row"><span>Sequential / near / random</span><strong>1.7% / 7.9% / 90.5%</strong></div>
+          <div class="row"><span>Median jump distance</span><strong>28.8 MiB</strong></div>
+          <div class="row"><span>1 MiB regions touched</span><strong>316</strong></div>
+          <div class="row"><span>Requests reusing a 4 KiB block</span><strong>99.3%</strong></div>
+        </div>
+      </div>
+      <div class="panel soft">
+        <h3>What Group 3 studies</h3>
+        <p>Group 3 measures spatial locality, temporal locality and simplified disk scheduling, then compares the real request order with a shuffled-address baseline.</p>
+        <div class="call">Main claim: the workload is <strong>random in transition</strong> but <strong>concentrated in a small hot region</strong>.</div>
+      </div>
+    </div>
+    <p class="source">Group 3 section document and talk script</p>
+  </div>
+  <footer class="foot"><span>Group 3</span><span>13 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Trace shape and jump distance" data-notes="Use Group 3 first two figures.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 3 / FIGURES 1–2</p>
+    <h2>The trace jumps often, but not across the whole address space uniformly</h2>
+    <div class="img-grid-2 reveal">
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group3/results/figures/fig1_offset_vs_time.png" alt="Group 3 figure 1"><p class="figcap"><strong>Figure 1 from Group 3.</strong> The whole-trace and busiest-minute views show strong concentration in a limited logical address range.</p></div>
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group3/results/figures/fig2_jump_distance_cdf.png" alt="Group 3 figure 2"><p class="figcap"><strong>Figure 2 from Group 3.</strong> Most transitions are far from sequential; more than 90% jump beyond 128 KiB.</p></div>
+    </div>
+    <p class="source">Original images: group3/results/figures/fig1_offset_vs_time.png and fig2_jump_distance_cdf.png</p>
+  </div>
+  <footer class="foot"><span>Group 3 figures</span><span>14 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Pattern shares and region concentration" data-notes="Use Group 3 locality figures 3 and 4.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 3 / FIGURES 3–4</p>
+    <h2>Random transitions coexist with very strong hot-region concentration</h2>
+    <div class="img-grid-2 reveal">
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group3/results/figures/fig3_pattern_shares.png" alt="Group 3 figure 3"><p class="figcap"><strong>Figure 3 from Group 3.</strong> The request stream is overwhelmingly random by transition type, with only a small sequential fraction.</p></div>
+      <div class="figure-card medium"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group3/results/figures/fig4_region_concentration.png" alt="Group 3 figure 4"><p class="figcap"><strong>Figure 4 from Group 3.</strong> The hottest <span class="accent">10%</span> of touched 1 MiB regions receive <span class="accent">85.4%</span> of all requests.</p></div>
+    </div>
+    <p class="source">Original images: group3/results/figures/fig3_pattern_shares.png and fig4_region_concentration.png</p>
+  </div>
+  <footer class="foot"><span>Group 3 figures</span><span>15 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Scheduling versus queue depth" data-notes="Use Group 3 scheduling depth figure.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 3 / FIGURE 5</p>
+    <h2>Reordering helps, but gains taper off as queue depth increases</h2>
+    <div class="split reveal">
+      <div class="figure-card tall"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group3/results/figures/fig5_sched_vs_queue_depth.png" alt="Group 3 figure 5"><p class="figcap"><strong>Figure 5 from Group 3.</strong> SSTF and LOOK reduce mean logical movement substantially, especially up to queue depth 16.</p></div>
+      <div>
+        <div class="panel soft">
+          <h3>Reported Q = 16 result</h3>
+          <p>Compared with FCFS, <strong>SSTF</strong> reduces movement by <strong>64.6%</strong> and <strong>LOOK</strong> by <strong>62.7%</strong>.</p>
+          <p style="margin-top:16px">Increasing queue depth beyond 16 still helps, but with diminishing returns.</p>
+        </div>
+        <div class="call">This is a model output, not a direct measurement of real seek time, but it clearly shows the potential value of locality-aware scheduling.</div>
+      </div>
+    </div>
+    <p class="source">Original image: group3/results/figures/fig5_sched_vs_queue_depth.png</p>
+  </div>
+  <footer class="foot"><span>Group 3 figure</span><span>16 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Real versus shuffled" data-notes="Use Group 3 real-vs-shuffled figure.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">GROUP 3 / FIGURE 6</p>
+    <h2>The real order already contains exploitable locality</h2>
+    <div class="split reveal">
+      <div>
+        <div class="panel">
+          <div class="num mid">37.1%</div><p class="label">lower FCFS movement in the real order than in the shuffled-address order</p>
+          <div class="num mid" style="margin-top:24px">63–65%</div><p class="label">movement reduction by SSTF / LOOK on the real order</p>
+        </div>
+        <div class="call">Even before reordering, the trace already has structure. Scheduling algorithms benefit more because that locality is present.</div>
+      </div>
+      <div class="figure-card tall"><img src="https://raw.githubusercontent.com/dean-lin-3356/OS-Disk-IO-Analysis/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group3/results/figures/fig6_real_vs_shuffled.png" alt="Group 3 figure 6"><p class="figcap"><strong>Figure 6 from Group 3.</strong> Keeping the same queues but shuffling addresses increases movement, proving that locality exists in the real request order.</p></div>
+    </div>
+    <p class="source">Original image: group3/results/figures/fig6_real_vs_shuffled.png</p>
+  </div>
+  <footer class="foot"><span>Group 3 figure</span><span>17 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Cross-group synthesis" data-notes="Bring the three groups together.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">TEAM 4 / INTEGRATION</p>
+    <h2>The three groups tell one coherent story</h2>
+    <div class="cols reveal stagger">
+      <div class="panel"><h3>Group 1</h3><p><span class="accent">95%</span> reads, mostly <span class="accent">8 KiB</span>, and strongly bursty arrivals.</p></div>
+      <div class="panel"><h3>Group 2</h3><p>Latency has a long tail, but repeated accesses are much faster than first-time accesses.</p></div>
+      <div class="panel"><h3>Group 3</h3><p>Transitions are mostly random, yet requests repeatedly return to a small hot working set.</p></div>
+    </div>
+    <div class="call reveal" style="--delay:.22s">Together, these results suggest that <strong>caching of a small hot set</strong> explains performance better than simple “busy disk = slow disk” reasoning.</div>
+    <p class="source">Cross-team synthesis based on all reported results</p>
+  </div>
+  <footer class="foot"><span>Integration</span><span>18 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="OS interpretation" data-notes="Explain the OS-level meaning.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">TEAM 4 / OS INTERPRETATION</p>
+    <h2>What this means from an operating-systems perspective</h2>
+    <div class="split reveal">
+      <div class="panel soft">
+        <h3 class="accent">Likely implications</h3>
+        <div class="rows">
+          <div class="row"><span>Caching</span><strong>Most impactful explanation for low typical latency</strong></div>
+          <div class="row"><span>Readahead</span><strong>Limited benefit due to very low exact sequentiality</strong></div>
+          <div class="row"><span>Scheduling</span><strong>Useful, but secondary to locality and caching</strong></div>
+          <div class="row"><span>Queue depth</span><strong>Helpful up to a point; then diminishing returns</strong></div>
+        </div>
+      </div>
+      <div>
+        <p>The trace was collected below the file-system cache, so the original OS page cache did not absorb these requests. However, repeated access and very low re-access latency strongly suggest caching at a lower layer.</p>
+        <p style="margin-top:18px">Therefore, the workload is a good example of how <span class="accent">apparent randomness</span> can coexist with <span class="accent">strong effective locality</span>.</p>
+        <div class="call">For this trace, improving how hot data is cached would likely matter more than choosing between FCFS, SSTF and LOOK alone.</div>
+      </div>
+    </div>
+    <p class="source">Interpretation based on Groups 2–3 discussion sections</p>
+  </div>
+  <footer class="foot"><span>OS discussion</span><span>19 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Limitations" data-notes="Clarify research limitations.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">TEAM 4 / LIMITATIONS</p>
+    <h2>What the results do not prove</h2>
+    <div class="reveal cols-2">
+      <div class="panel">
+        <h3>Trace limitations</h3>
+        <p>This is one historical trace from 2007 and one logical volume. The same numerical behavior may not hold for modern SSDs or other enterprise workloads.</p>
+      </div>
+      <div class="panel">
+        <h3>Cache visibility</h3>
+        <p>The trace does not directly record cache hits. Re-access and low latency are only indirect evidence, not direct cache measurements.</p>
+      </div>
+      <div class="panel">
+        <h3>Scheduling model</h3>
+        <p>Group 3 simulates logical movement using overlapping-request queues. It compares algorithms relatively, but does not measure true mechanical seek time.</p>
+      </div>
+      <div class="panel">
+        <h3>Causality</h3>
+        <p>Observed correlations do not prove causation. For example, quiet windows being slower does not by itself identify the full cause of slowdown.</p>
+      </div>
+    </div>
+    <p class="source">Group 2 and Group 3 limitations</p>
+  </div>
+  <footer class="foot"><span>Limitations</span><span>20 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="Conclusion" data-notes="Final conclusion slide.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">CONCLUSION</p>
+    <h2>Final conclusion</h2>
+    <div class="reveal">
+      <p style="font-size:42px;line-height:1.4;color:#edf6f8;max-width:1540px">The <strong>hm_1</strong> trace is read-dominant, mostly small-request and highly bursty. Although most transitions look random, the workload repeatedly revisits a small hot region, so many typical requests remain very fast.</p>
+      <div class="cols" style="margin-top:38px">
+        <div class="panel"><div class="num mid">95.34%</div><p class="label">read requests</p></div>
+        <div class="panel"><div class="num mid">18.97 ms</div><p class="label">overall P99 latency</p></div>
+        <div class="panel"><div class="num mid">85.4%</div><p class="label">requests in hottest 10% of touched regions</p></div>
+      </div>
+      <div class="call">Overall message: <strong>hot-data reuse and caching matter more than raw transition randomness alone.</strong></div>
+    </div>
+    <p class="source">Integrated conclusion from Groups 1–3</p>
+  </div>
+  <footer class="foot"><span>Conclusion</span><span>21 / 22</span></footer>
+</section>
+
+<section class="slide" aria-label="References and Q and A" data-notes="Final slide for references and Q&A.">
+  <header class="mast"><span>OPERATING SYSTEMS / FINAL PROJECT</span><span>GROUP 07 · TOPIC 03</span></header>
+  <div class="body">
+    <p class="kicker">REFERENCES / Q&A</p>
+    <h2>Thank you</h2>
+    <div class="split reveal">
+      <div>
+        <div class="num">Q&amp;A</div>
+        <p style="font-size:42px;margin-top:24px">Questions are welcome.</p>
+        <p style="margin-top:20px">This version uses the original uploaded figures from all three groups.</p>
+      </div>
+      <div class="panel soft">
+        <h3>Key sources</h3>
+        <p class="small"><a href="https://github.com/cacheMon/cache_dataset">MSR Cambridge trace catalog</a><br><br><a href="https://www.usenix.org/legacy/event/fast08/tech/full_papers/narayanan/narayanan.pdf">Narayanan, Donnelly &amp; Rowstron, FAST 2008</a><br><br><a href="https://github.com/dean-lin-3356/OS-Disk-IO-Analysis/tree/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group1">Group 1 pinned source</a><br><br><a href="https://github.com/dean-lin-3356/OS-Disk-IO-Analysis/tree/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group2">Group 2 pinned source</a><br><br><a href="https://github.com/dean-lin-3356/OS-Disk-IO-Analysis/tree/dad61d1a4cdee012722d42f0b498c9fadd838fdf/group3">Group 3 pinned source</a></p>
+      </div>
+    </div>
+    <p class="source">Pinned commit: dad61d1a4cdee012722d42f0b498c9fadd838fdf</p>
+  </div>
+  <footer class="foot"><span>End</span><span>22 / 22</span></footer>
+</section>
+
+</main></div>
+<nav class="deck-controls" aria-label="Presentation controls"><button id="prev">←</button><span id="count"></span><button id="next">→</button><button id="full">Fullscreen F</button><button id="notes">Notes N</button><button id="edit">Edit E</button><button id="save">Save HTML</button></nav>
+<aside class="notes" hidden></aside><div class="progress"></div>
+<script>
+const stage=document.querySelector('.deck-stage'), slides=[...document.querySelectorAll('.slide')], notes=document.querySelector('.notes'), controls=document.querySelector('.deck-controls');
+let idx=0,editing=false,timer;
+function fit(){let s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`}
+addEventListener('resize',fit);fit();
+function show(n){idx=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>{s.classList.toggle('active',i===idx);s.setAttribute('aria-hidden',i!==idx)});document.querySelector('#count').textContent=`${idx+1} / ${slides.length}`;document.querySelector('.progress').style.width=`${100*(idx+1)/slides.length}%`;notes.textContent=slides[idx].dataset.notes||'';try{history.replaceState(null,'','#'+(idx+1))}catch(e){}}
+function fs(){if(document.fullscreenElement){document.exitFullscreen?.()}else if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen().catch(()=>alert('Fullscreen is unavailable in this browser.'))}else alert('Fullscreen is unavailable. Use the browser presentation mode.')}
+function edit(){editing=!editing;document.body.classList.toggle('editing',editing);document.querySelectorAll('.body h1,.body h2,.body h3,.body p,.body .num,.body td,.body .row strong,.figcap').forEach(e=>e.contentEditable=editing?'true':'false');document.querySelector('#edit').textContent=editing?'Done editing':'Edit E'}
+function save(){const clone=document.documentElement.cloneNode(true);clone.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));clone.querySelector('body').classList.remove('editing');clone.querySelectorAll('.slide').forEach((s,i)=>s.classList.toggle('active',i===0));clone.querySelector('.notes').hidden=true;clone.querySelector('#edit').textContent='Edit E';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>'+clone.outerHTML],{type:'text/html'}));a.download='Group7_OS_Final_ImageGrounded.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+document.querySelector('#prev').onclick=()=>show(idx-1);document.querySelector('#next').onclick=()=>show(idx+1);document.querySelector('#full').onclick=fs;document.querySelector('#edit').onclick=edit;document.querySelector('#save').onclick=save;document.querySelector('#notes').onclick=()=>notes.hidden=!notes.hidden;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save();return}if(editing){if(e.key==='Escape')edit();return}if(e.target.matches('button')&&e.key===' ')return;let k=e.key.toLowerCase();if(['arrowright','arrowdown',' ','pagedown'].includes(k)){e.preventDefault();show(idx+1)}else if(['arrowleft','arrowup','pageup'].includes(k)){e.preventDefault();show(idx-1)}else if(k==='home')show(0);else if(k==='end')show(slides.length-1);else if(k==='f')fs();else if(k==='n')notes.hidden=!notes.hidden;else if(k==='e')edit()});
+let start=0;stage.addEventListener('touchstart',e=>start=e.changedTouches[0].clientX,{passive:true});stage.addEventListener('touchend',e=>{if(editing)return;let d=e.changedTouches[0].clientX-start;if(Math.abs(d)>45)show(idx+(d<0?1:-1))},{passive:true});
+function wake(){controls.classList.remove('quiet');clearTimeout(timer);timer=setTimeout(()=>{if(!editing)controls.classList.add('quiet')},3500)}
+addEventListener('pointermove',wake);addEventListener('pointerdown',wake);addEventListener('keydown',wake);show((parseInt(location.hash.slice(1))||1)-1);wake();
+</script>
+</body>
+</html>
